@@ -9,7 +9,7 @@ import torch
 import sklearn.feature_extraction.image
 import tiffslide as openslide
 
-from unet import UNet
+from histomicstk.utils.unet import UNet
 from skimage.color import rgb2hsv
 from skimage.filters import gaussian
 from tqdm import tqdm
