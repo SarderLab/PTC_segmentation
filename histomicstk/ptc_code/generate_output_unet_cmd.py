@@ -2,21 +2,23 @@
 
 import argparse
 import os
+import girder_client
 import glob
 import numpy as np
 import cv2
 import torch
 import sklearn.feature_extraction.image
 import tiffslide as openslide
-
-from histomicstk.utils.unet import UNet
+import json
+from histomicstk.ptc_code.unet import UNet
 from skimage.color import rgb2hsv
 from skimage.filters import gaussian
 from tqdm import tqdm
 from scipy.ndimage.morphology import binary_fill_holes
 import lxml.etree as ET
+from xml_to_json import convert_xml_json
 
-
+NAMES = ['ptc']
 #-----helper function to split data into batches
 def divide_batch(l, n):
     for i in range(0, l.shape[0], n):
@@ -27,7 +29,7 @@ def coordinate_pairs(v1,v2):
         for j in v2:
             yield i,j
 
-def xml_suey(wsiMask, outputfile, classNum, downsample,glob_offset):
+def xml_suey(wsiMask, outputfile, fname, classNum, downsample,glob_offset):
     # make xml
     Annotations = xml_create()
     # add annotation
@@ -51,6 +53,23 @@ def xml_suey(wsiMask, outputfile, classNum, downsample,glob_offset):
     # save xml
     # print(dirs['xml_save_dir']+'/'+dirs['fileID']+'.xml')
     xml_save(Annotations=Annotations, filename=outputfile)
+    #tmp = fname
+    tmp = os.path.dirname(tmp)
+    print(tmp)
+    file_name = fname.split('/')[-1]
+    gc = girder_client.GirderClient(apiUrl=args.girderApiUrl)
+    gc.setToken(args.girderToken)
+    item_dict = dict()
+    for file in files:
+        d = {file['name']:file['_id']}
+        item_dict.update(d)
+    print(item_dict)
+    print(item_dict[file_name])
+    annots = convert_xml_json(Annotations, NAMES)
+    for annot in annots:
+        _ = gc.post(path='annotation',parameters={'itemId':item_dict[file_name]}, data = json.dumps(annot))
+        print('uploating layers')
+    print('annotation uploaded...\n')
 
 def get_contour_points(mask, downsample,value, offset={'X': 0,'Y': 0}):
     # returns a dict pointList with point 'X' and 'Y' values
@@ -146,6 +165,8 @@ parser.add_argument('-f', '--force', help="force regeneration of output even if 
 parser.add_argument('-b', '--basepath',
                     help="base path to add to file names, helps when producing data using tsv file as input",
                     default="", type=str)
+parser.add_argument('-u','--girderApiUrl',help="girder api url",default="",type=str)
+parser.add_argument('-t','--girderToken',help="girder Token",default ="",type=str)
 
 args = parser.parse_args()
 
@@ -179,21 +200,21 @@ if not os.path.exists(OUTPUT_DIR):
     os.makedirs(OUTPUT_DIR)
 
 files = []
-basepath = args.basepath  #
-basepath = basepath + os.sep if len(
-    basepath) > 0 else ""  # if the user supplied a different basepath, make sure it ends with an os.sep
+#basepath = args.basepath  #
+#basepath = basepath + os.sep if len(
+#    basepath) > 0 else ""  # if the user supplied a different basepath, make sure it ends with an os.sep
 
-if len(args.input_pattern) > 1:  # bash has sent us a list of files
-    files = args.input_pattern
-elif args.input_pattern[0].endswith("tsv"):  # user sent us an input file
+#if len(args.input_pattern) > 1:  # bash has sent us a list of files
+files = args.input_pattern
+#elif args.input_pattern[0].endswith("tsv"):  # user sent us an input file
     # load first column here and store into files
-    with open(args.input_pattern[0], 'r') as f:
-        for line in f:
-            if line[0] == "#":
-                continue
-            files.append(basepath + line.strip().split("\t")[0])
-else:  # user sent us a wildcard, need to use glob to find files
-    files = glob.glob(args.basepath + args.input_pattern[0])
+    #with open(args.input_pattern[0], 'r') as f:
+#         for line in f:
+#             if line[0] == "#":
+#                 continue
+#             files.append(basepath + line.strip().split("\t")[0])
+# else:  # user sent us a wildcard, need to use glob to find files
+#     files = glob.glob(args.basepath + args.input_pattern[0])
 
 
 # ------ work on files
@@ -311,7 +332,7 @@ for fname in files:
                 # except:
 
 
-    xml_suey(wsiMask, newfname_class, classNum=2, downsample=1,glob_offset=[0,0])
+    xml_suey(wsiMask, newfname_class, fname,classNum=2, downsample=1,glob_offset=[0,0])
     print('made it!')
     slide.close()
     del wsiMask
