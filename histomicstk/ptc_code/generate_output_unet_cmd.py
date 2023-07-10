@@ -10,13 +10,13 @@ import torch
 import sklearn.feature_extraction.image
 import tiffslide as openslide
 import json
-from histomicstk.ptc_code.unet import UNet
+from .unet import UNet
 from skimage.color import rgb2hsv
 from skimage.filters import gaussian
 from tqdm import tqdm
 from scipy.ndimage.morphology import binary_fill_holes
 import lxml.etree as ET
-from xml_to_json import convert_xml_json
+from .xml_to_json import convert_xml_json
 
 NAMES = ['ptc']
 #-----helper function to split data into batches
@@ -150,9 +150,7 @@ def read_xml(filename):
 
 # ----- parse command line arguments
 parser = argparse.ArgumentParser(description='Make output for entire image using Unet')
-parser.add_argument('input_pattern',
-                    help="input filename pattern. try: *.png, or tsv file containing list of files to analyze",
-                    nargs="*")
+
 
 parser.add_argument('-p', '--patchsize', help="patchsize, default 256", default=256, type=int)
 parser.add_argument('-s', '--batchsize', help="batchsize for controlling GPU memory usage, default 10", default=10, type=int)
@@ -167,10 +165,11 @@ parser.add_argument('-b', '--basepath',
                     default="", type=str)
 parser.add_argument('-u','--girderApiUrl',help="girder api url",default="",type=str)
 parser.add_argument('-t','--girderToken',help="girder Token",default ="",type=str)
+parser.add_argument('-f','--input_files')
 
 args = parser.parse_args()
 
-if not (args.input_pattern):
+if not (args.input_files):
     parser.error('No images selected with input pattern')
 
 OUTPUT_DIR = args.outdir
@@ -200,21 +199,9 @@ if not os.path.exists(OUTPUT_DIR):
     os.makedirs(OUTPUT_DIR)
 
 files = []
-#basepath = args.basepath  #
-#basepath = basepath + os.sep if len(
-#    basepath) > 0 else ""  # if the user supplied a different basepath, make sure it ends with an os.sep
 
-#if len(args.input_pattern) > 1:  # bash has sent us a list of files
-files = args.input_pattern
-#elif args.input_pattern[0].endswith("tsv"):  # user sent us an input file
-    # load first column here and store into files
-    #with open(args.input_pattern[0], 'r') as f:
-#         for line in f:
-#             if line[0] == "#":
-#                 continue
-#             files.append(basepath + line.strip().split("\t")[0])
-# else:  # user sent us a wildcard, need to use glob to find files
-#     files = glob.glob(args.basepath + args.input_pattern[0])
+files = args.input_files
+
 
 
 # ------ work on files
