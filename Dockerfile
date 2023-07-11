@@ -8,7 +8,7 @@
 # start from nvidia/cuda 10.0
 # FROM nvidia/cuda:10.0-cudnn7-devel-ubuntu18.04
 #FROM nvidia/cuda:10.2-base-ubuntu18.04
-FROM nvidia/cuda:11.1.1-base-ubi8
+FROM nvidia/cuda:11.1.1-base-ubuntu18.04
 LABEL com.nvidia.volumes.needed="nvidia_driver"
 
 LABEL maintainer="Sayat Mimar - Sarder Lab. <sayat.mimar@ufl.edu>"
@@ -109,8 +109,8 @@ ENV build_path=$PWD/build
 # HistomicsTK sepcific
 
 # copy HistomicsTK files
-ENV htk_path=$PWD/HistomicsTK
-RUN mkdir -p $htk_path
+ENV ptc_path=$PWD/ptc
+RUN mkdir -p $ptc_path
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends memcached && \
@@ -118,8 +118,8 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 # RUN pip install torch
 # RUN python -c 'import torch,sys;print(torch.cuda.is_available());sys.exit(not torch.cuda.is_available())'
-COPY . $htk_path/
-WORKDIR $htk_path
+COPY . $ptc_path/
+WORKDIR $ptc_path
 
 # Install HistomicsTK and its dependencies
 #   Upgrade setuptools, as the version in Conda won't upgrade cleanly unless it
@@ -175,7 +175,7 @@ RUN python -c "from matplotlib import pylab"
 #     sed -i 's/rename = get_rename_v2(full_name)/rename = False/g' /usr/local/lib/python3.8/dist-packages/tensorflow_core/python/util/module_wrapper.py
 
 # define entrypoint through which all CLIs can be run
-WORKDIR $htk_path/histomicstk/cli
+WORKDIR $ptc_path/ptc/cli
 
 # Test our entrypoint.  If we have incompatible versions of numpy and
 # openslide, one of these will fail
