@@ -10,13 +10,13 @@ import torch
 import sklearn.feature_extraction.image
 import tiffslide as openslide
 import json
-from .unet import UNet
+import unet
 from skimage.color import rgb2hsv
 from skimage.filters import gaussian
 from tqdm import tqdm
 from scipy.ndimage.morphology import binary_fill_holes
 import lxml.etree as ET
-from .xml_to_json import convert_xml_json
+import xml_to_json
 
 NAMES = ['ptc']
 #-----helper function to split data into batches
@@ -65,7 +65,7 @@ def xml_suey(wsiMask, outputfile, fname, classNum, downsample,glob_offset):
         item_dict.update(d)
     print(item_dict)
     print(item_dict[file_name])
-    annots = convert_xml_json(Annotations, NAMES)
+    annots = xml_to_json.convert_xml_json(Annotations, NAMES)
     for annot in annots:
         _ = gc.post(path='annotation',parameters={'itemId':item_dict[file_name]}, data = json.dumps(annot))
         print('uploating layers')
@@ -157,7 +157,7 @@ parser.add_argument('-s', '--batchsize', help="batchsize for controlling GPU mem
 parser.add_argument('-o', '--outdir', help="outputdir, default ./output/", default="./output/", type=str)
 parser.add_argument('-r', '--resize', help="resize factor 1=1x, 2=2x, .5 = .5x", default=1, type=float)
 parser.add_argument('-m', '--model', help="model", default="best_model.pth", type=str)
-parser.add_argument('-i', '--gpuid', help="id of gpu to use", default=0, type=int)
+parser.add_argument('-g', '--gpuid', help="id of gpu to use", default=0, type=int)
 parser.add_argument('-f', '--force', help="force regeneration of output even if it exists", default=False,
                     action="store_true")
 parser.add_argument('-b', '--basepath',
@@ -165,7 +165,7 @@ parser.add_argument('-b', '--basepath',
                     default="", type=str)
 parser.add_argument('-u','--girderApiUrl',help="girder api url",default="",type=str)
 parser.add_argument('-t','--girderToken',help="girder Token",default ="",type=str)
-parser.add_argument('-f','--input_files')
+parser.add_argument('-i','--input_files')
 
 args = parser.parse_args()
 
@@ -185,7 +185,7 @@ xml_color = [65280, 16776960,65535, 255, 16711680, 33023]
 device = torch.device(args.gpuid if torch.cuda.is_available() else 'cpu')
 
 checkpoint = torch.load(args.model, map_location=lambda storage, loc: storage) #load checkpoint to CPU and then put to device https://discuss.pytorch.org/t/saving-and-loading-torch-models-on-2-machines-with-different-number-of-gpu-devices/6666
-model = UNet(n_classes=checkpoint["n_classes"], in_channels=checkpoint["in_channels"],
+model = unet.UNet(n_classes=checkpoint["n_classes"], in_channels=checkpoint["in_channels"],
              padding=checkpoint["padding"], depth=checkpoint["depth"], wf=checkpoint["wf"],
              up_mode=checkpoint["up_mode"], batch_norm=checkpoint["batch_norm"]).to(device)
 model.load_state_dict(checkpoint["model_dict"])

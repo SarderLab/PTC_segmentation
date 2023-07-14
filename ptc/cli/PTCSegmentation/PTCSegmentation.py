@@ -1,6 +1,6 @@
 import os
 import sys
-import argparse
+from ctk_cli import CLIArgumentParser
 
 
 sys.path.append("..")
@@ -18,14 +18,4 @@ def main(args):
     os.system(cmd)  
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument('-p','--patch_size')
-    parser.add_argument('-b','--batch_size')
-    parser.add_argument('-o','--outputDirectory')
-    parser.add_argument('-r','--resize')
-    parser.add_argument('-m','--model')
-    parser.add_argument('-f','--force')
-    parser.add_argument('--girderApiUrl')
-    parser.add_argument('--girderToken')
-    parser.add_argument('--input_files')
-    main(parser.parse_args())
+    main(CLIArgumentParser().parse_args())

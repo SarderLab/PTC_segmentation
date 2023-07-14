@@ -6,15 +6,16 @@ import sys
 
 from setuptools import find_packages
 
-try:
-    from skbuild import setup
-except ImportError:
-    sys.stderr.write("""scikit-build is required to build from source or run tox.
-Please run:
-  python -m pip install scikit-build
-""")
-    # from setuptools import setup
-    sys.exit(1)
+# try:
+#     from skbuild import setup
+# except ImportError:
+#     sys.stderr.write("""scikit-build is required to build from source or run tox.
+# Please run:
+#   python -m pip install scikit-build
+# """)
+#     # from setuptools import setup
+#     sys.exit(1)
+from setuptools import setup
 
 
 with open('README.rst', 'rt') as readme_file:
@@ -39,7 +40,7 @@ def prerelease_local_scheme(version):
 
 
 setup(
-    name='histomicstk',
+    name='ptc',
     use_scm_version={'local_scheme': prerelease_local_scheme},
     description='A Python toolkit for Histopathology Image Analysis',
     long_description=readme,
@@ -49,7 +50,7 @@ setup(
     url='https://github.com/DigitalSlideArchive/HistomicsTK',
     packages=find_packages(exclude=['tests', '*_test']),
     package_dir={
-        'histomicstk': 'histomicstk',
+        'ptc': 'ptc',
     },
     include_package_data=True,
     install_requires=[
@@ -57,7 +58,7 @@ setup(
         'nimfa>=1.3.2',
         'numpy>=1.21.1',
         'scipy>=0.19.0',
-        'Pillow>=3.2.0',
+        'Pillow==9.5.0',
         'pandas>=0.19.2',
         'imageio>=2.3.0',
         'shapely[vectorized]',
@@ -83,14 +84,14 @@ setup(
         'dask[dataframe]>=1.1.0',
         'distributed>=1.21.6',
         # large image sources
-        'large-image[sources]',
+        #'large-image[sources]',
         'girder-slicer-cli-web',
         'girder-client',
         # cli
         'ctk-cli',
     ],
     license='Apache Software License 2.0',
-    keywords='histomicstk',
+    keywords='ptc',
     classifiers=[
         'Development Status :: 5 - Production/Stable',
         'License :: OSI Approved :: Apache Software License',

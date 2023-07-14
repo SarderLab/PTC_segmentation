@@ -129,13 +129,13 @@ WORKDIR $ptc_path
 RUN pip install --no-cache-dir --upgrade --ignore-installed pip setuptools && \
     # pip install --no-cache-dir 'tensorflow<2' && \
     # Install large_image memcached extras \
-    pip install --no-cache-dir 'large-image[memcached]' && \
+   # pip install --no-cache-dir 'large-image[memcached]' && \
     # Install HistomicsTK \
-    pip install --no-cache-dir . --find-links https://girder.github.io/large_image_wheels && \
+    #pip install --no-cache-dir . --find-links https://girder.github.io/large_image_wheels && \
     # Install tf-slim \
-    pip install --no-cache-dir 'tf-slim>=1.1.0' && \
+    #pip install --no-cache-dir 'tf-slim>=1.1.0' && \
     # Install pillow_lut \
-    pip install --no-cache-dir 'pillow-lut' && \
+    #pip install --no-cache-dir 'pillow-lut' && \
 
     pip install --no-cache-dir tensorboard cmake onnx && \
 
