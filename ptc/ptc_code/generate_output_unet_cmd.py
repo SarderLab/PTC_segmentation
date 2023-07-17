@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import sys
 import girder_client
 import glob
 import numpy as np
@@ -9,14 +10,20 @@ import cv2
 import torch
 import sklearn.feature_extraction.image
 import tiffslide as openslide
+from tiffslide import TiffSlide
 import json
-import unet
+
+#import unet
 from skimage.color import rgb2hsv
 from skimage.filters import gaussian
 from tqdm import tqdm
 from scipy.ndimage.morphology import binary_fill_holes
 import lxml.etree as ET
-import xml_to_json
+
+#import xml_to_json
+sys.path.append('..')
+from ptc_code.unet import UNet
+from ptc_code.xml_to_json import convert_xml_json
 
 NAMES = ['ptc']
 #-----helper function to split data into batches
@@ -29,7 +36,7 @@ def coordinate_pairs(v1,v2):
         for j in v2:
             yield i,j
 
-def xml_suey(wsiMask, outputfile, fname, classNum, downsample,glob_offset):
+def xml_suey(wsiMask, basedir, fname, classNum, downsample,glob_offset):
     # make xml
     Annotations = xml_create()
     # add annotation
@@ -52,20 +59,22 @@ def xml_suey(wsiMask, outputfile, fname, classNum, downsample,glob_offset):
 
     # save xml
     # print(dirs['xml_save_dir']+'/'+dirs['fileID']+'.xml')
-    xml_save(Annotations=Annotations, filename=outputfile)
+    #xml_save(Annotations=Annotations, filename=outputfile)
     #tmp = fname
-    tmp = os.path.dirname(tmp)
-    print(tmp)
+    folder = basedir
+    girder_folder_id = folder.split('/')[-2]
+    _ = os.system("printf 'Using data from girder_client Folder: {}\n'".format(folder))
     file_name = fname.split('/')[-1]
     gc = girder_client.GirderClient(apiUrl=args.girderApiUrl)
     gc.setToken(args.girderToken)
+    files = list(gc.listItem(girder_folder_id))
     item_dict = dict()
     for file in files:
         d = {file['name']:file['_id']}
         item_dict.update(d)
     print(item_dict)
     print(item_dict[file_name])
-    annots = xml_to_json.convert_xml_json(Annotations, NAMES)
+    annots = convert_xml_json(Annotations, NAMES)
     for annot in annots:
         _ = gc.post(path='annotation',parameters={'itemId':item_dict[file_name]}, data = json.dumps(annot))
         print('uploating layers')
@@ -147,22 +156,20 @@ def read_xml(filename):
     root = tree.getroot()
 
 
-
+# from ptc_code.unet import UNet
+# from ptc_code.xml_to_json import convert_xml_json
 # ----- parse command line arguments
 parser = argparse.ArgumentParser(description='Make output for entire image using Unet')
 
 
 parser.add_argument('-p', '--patchsize', help="patchsize, default 256", default=256, type=int)
 parser.add_argument('-s', '--batchsize', help="batchsize for controlling GPU memory usage, default 10", default=10, type=int)
-parser.add_argument('-o', '--outdir', help="outputdir, default ./output/", default="./output/", type=str)
+parser.add_argument('-b', '--basedir', help="directory of the image,", default="", type=str)
 parser.add_argument('-r', '--resize', help="resize factor 1=1x, 2=2x, .5 = .5x", default=1, type=float)
 parser.add_argument('-m', '--model', help="model", default="best_model.pth", type=str)
 parser.add_argument('-g', '--gpuid', help="id of gpu to use", default=0, type=int)
-parser.add_argument('-f', '--force', help="force regeneration of output even if it exists", default=False,
-                    action="store_true")
-parser.add_argument('-b', '--basepath',
-                    help="base path to add to file names, helps when producing data using tsv file as input",
-                    default="", type=str)
+# parser.add_argument('-f', '--force', help="force regeneration of output even if it exists", default=False,
+#                     action="store_true")
 parser.add_argument('-u','--girderApiUrl',help="girder api url",default="",type=str)
 parser.add_argument('-t','--girderToken',help="girder Token",default ="",type=str)
 parser.add_argument('-i','--input_files')
@@ -172,7 +179,6 @@ args = parser.parse_args()
 if not (args.input_files):
     parser.error('No images selected with input pattern')
 
-OUTPUT_DIR = args.outdir
 resize = args.resize
 
 batch_size = args.batchsize
@@ -185,7 +191,7 @@ xml_color = [65280, 16776960,65535, 255, 16711680, 33023]
 device = torch.device(args.gpuid if torch.cuda.is_available() else 'cpu')
 
 checkpoint = torch.load(args.model, map_location=lambda storage, loc: storage) #load checkpoint to CPU and then put to device https://discuss.pytorch.org/t/saving-and-loading-torch-models-on-2-machines-with-different-number-of-gpu-devices/6666
-model = unet.UNet(n_classes=checkpoint["n_classes"], in_channels=checkpoint["in_channels"],
+model = UNet(n_classes=checkpoint["n_classes"], in_channels=checkpoint["in_channels"],
              padding=checkpoint["padding"], depth=checkpoint["depth"], wf=checkpoint["wf"],
              up_mode=checkpoint["up_mode"], batch_norm=checkpoint["batch_norm"]).to(device)
 model.load_state_dict(checkpoint["model_dict"])
@@ -195,8 +201,6 @@ print(f"total params: \t{sum([np.prod(p.size()) for p in model.parameters()])}")
 
 # ----- get file list
 
-if not os.path.exists(OUTPUT_DIR):
-    os.makedirs(OUTPUT_DIR)
 
 files = []
 
@@ -208,17 +212,21 @@ files = args.input_files
 for fname in files:
 
     fname = fname.strip()
-    newfname_class = "%s%s_ptc.xml" % (OUTPUT_DIR, os.path.basename(fname)[0:-4])
+    #newfname_class = "%s%s_ptc.xml" % (OUTPUT_DIR, os.path.basename(fname)[0:-4])
 
-    print(f"working on file: \t {fname}")
-    print(f"saving to : \t {newfname_class}")
+    # print(f"working on file: \t {fname}")
+    # print(f"saving to : \t {newfname_class}")
 
-    if not args.force and os.path.exists(newfname_class):
-        print("Skipping as output file exists")
-        continue
+    # if not args.force and os.path.exists(newfname_class):
+    #     print("Skipping as output file exists")
+    #     continue
 
     # cv2.imwrite(newfname_class, np.zeros(shape=(1, 1)))
-    slide=openslide.OpenSlide(fname)
+    print(f"working on file: \t {fname}")
+    print(sys.path)
+    sys.path.remove('..')
+    print(sys.path)
+    slide=TiffSlide(fname)
     dim_x,dim_y=slide.dimensions
     offsetx=0
     offsety=0
@@ -319,7 +327,7 @@ for fname in files:
                 # except:
 
 
-    xml_suey(wsiMask, newfname_class, fname,classNum=2, downsample=1,glob_offset=[0,0])
+    xml_suey(wsiMask,args.basedir, fname,classNum=2, downsample=1,glob_offset=[0,0])
     print('made it!')
     slide.close()
     del wsiMask

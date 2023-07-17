@@ -131,7 +131,7 @@ RUN pip install --no-cache-dir --upgrade --ignore-installed pip setuptools && \
     # Install large_image memcached extras \
    # pip install --no-cache-dir 'large-image[memcached]' && \
     # Install HistomicsTK \
-    #pip install --no-cache-dir . --find-links https://girder.github.io/large_image_wheels && \
+    pip install --no-cache-dir .  && \
     # Install tf-slim \
     #pip install --no-cache-dir 'tf-slim>=1.1.0' && \
     # Install pillow_lut \

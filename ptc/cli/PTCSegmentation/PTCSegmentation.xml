@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <executable>
-    <category>HistomicsTK</category>
-    <title>PTC Segmentation</title>
-    <description>For segmenting peritubular capillaries in PAS-stained WSIs</description>
-    <version>0.1.0</version>
-    <documentation-url>https://digitalslidearchive.github.io/HistomicsTK/</documentation-url>
-    <license>Apache 2.0</license>
-    <contributor>Praveen Kumar Dande (UFL)</contributor>
-    <acknowledgements>This work is part of efforts in digital pathology by the Sarder Lab: UFL.</acknowledgements>
-    <parameters>
+  <category>HistomicsTK</category>
+  <title>PTC Segmentation</title>
+  <description>For segmenting peritubular capillaries in PAS-stained WSIs</description>
+  <version>0.1.0</version>
+  <documentation-url>https://digitalslidearchive.github.io/HistomicsTK/</documentation-url>
+  <license>Apache 2.0</license>
+  <contributor>Praveen Kumar Dande (UFL)</contributor>
+  <acknowledgements>This work is part of efforts in digital pathology by the Sarder Lab: UFL.</acknowledgements>
+  <parameters>
     <label>IO</label>
     <description>Input/output parameters.</description>
     <image>
@@ -18,54 +18,46 @@
       <channel>input</channel>
       <index>0</index>
     </image>
+    <directory>
+      <name>base_dir</name>
+      <label>Base Directory</label>
+      <description>Base Directory for the image</description>
+      <channel>input</channel>
+      <index>1</index>
+    </directory>
     <integer>
-        <name>patch_size</name>
-        <label>patch size</labe>
-        <description> patch size</description>
-        <default>256</default>
-        <channel>input</channel>
-        <index>1</index>
+      <name>patch_size</name>
+      <label>patch size</label>
+      <description> patch size</description>
+      <default>256</default>
+      <channel>input</channel>
+      <index>2</index>
     </integer>
     <integer>
-        <name>batch_size</name>
-        <label>batch size</label>
-        <description>batchsize for controlling GPU memory usage</description>
-        <default>10</default>
-        <channel>input</channel>
-        <index>2</index>
+      <name>batch_size</name>
+      <label>batch size</label>
+      <description>batchsize for controlling GPU memory usage</description>
+      <default>10</default>
+      <channel>input</channel>
+      <index>3</index>
     </integer>
     <double>
-        <name>resize</name>
-        <label>resize factor</label>
-        <description>resize factor 1=1x, 2=2x, .5 = .5x</description>
-        <default>1.0</default>
-        <channel>input</channel>
-        <index>3</index>
+      <name>resize</name>
+      <label>resize factor</label>
+      <description>resize factor 1=1x, 2=2x, .5 = .5x</description>
+      <default>1.0</default>
+      <channel>input</channel>
+      <index>4</index>
     </double>
     <file>
-        <name>model</name>
-        <label>model</label>
-        <description>model</description>
-        <channel>input</channel>
-        <index>4</index>
+      <name>model</name>
+      <label>model</label>
+      <description>model</description>
+      <channel>input</channel>
+      <index>5</index>
     </file>
-    <boolean>
-        <name>force</name>
-        <label>force</force>
-        <description>force regeneration of output even if it exists</description>
-        <channel>input</channel>
-        <index>5</index>
-    </boolean>    
-    <directory>
-      <name>outputDirectory</name>
-      <longflag>outputDirectory</longflag>
-      <description><![CDATA[An output directory. If no default is specified, the current directory is used,]]></description>
-      <label>Output directory</label>
-      <channel>output</channel>
-      <index>6</index>
-    </directory>
-    </parameters>
-    <parameters advanced="true">
+  </parameters>
+  <parameters advanced="true">
     <label>Girder API URL and Key</label>
     <description>A Girder API URL and token for Girder client</description>
     <string>
