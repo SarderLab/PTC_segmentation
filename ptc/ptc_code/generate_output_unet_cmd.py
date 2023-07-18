@@ -9,18 +9,15 @@ import numpy as np
 import cv2
 import torch
 import sklearn.feature_extraction.image
-import tiffslide as openslide
 from tiffslide import TiffSlide
 import json
 
-#import unet
 from skimage.color import rgb2hsv
 from skimage.filters import gaussian
 from tqdm import tqdm
 from scipy.ndimage.morphology import binary_fill_holes
 import lxml.etree as ET
 
-#import xml_to_json
 sys.path.append('..')
 from ptc_code.unet import UNet
 from ptc_code.xml_to_json import convert_xml_json
@@ -36,7 +33,7 @@ def coordinate_pairs(v1,v2):
         for j in v2:
             yield i,j
 
-def xml_suey(wsiMask, basedir, fname, classNum, downsample,glob_offset):
+def xml_suey(wsiMask, basedir, fname,args, classNum, downsample,glob_offset):
     # make xml
     Annotations = xml_create()
     # add annotation
@@ -53,14 +50,10 @@ def xml_suey(wsiMask, basedir, fname, classNum, downsample,glob_offset):
 
         # add mask to xml
         pointsList = get_contour_points(binary_mask, downsample=downsample,value=value,offset={'X':glob_offset[0],'Y':glob_offset[1]})
-        for i in range(np.shape(pointsList)[0]):
+        for i in range(len(pointsList)):
             pointList = pointsList[i]
             Annotations = xml_add_region(Annotations=Annotations, pointList=pointList, annotationID=value)
 
-    # save xml
-    # print(dirs['xml_save_dir']+'/'+dirs['fileID']+'.xml')
-    #xml_save(Annotations=Annotations, filename=outputfile)
-    #tmp = fname
     folder = basedir
     girder_folder_id = folder.split('/')[-2]
     _ = os.system("printf 'Using data from girder_client Folder: {}\n'".format(folder))
@@ -80,35 +73,23 @@ def xml_suey(wsiMask, basedir, fname, classNum, downsample,glob_offset):
         print('uploating layers')
     print('annotation uploaded...\n')
 
-def get_contour_points(mask, downsample,value, offset={'X': 0,'Y': 0}):
+
+def get_contour_points(mask,  downsample,value, offset={'X': 0,'Y': 0}):
     # returns a dict pointList with point 'X' and 'Y' values
     # input greyscale binary image
     maskPoints, contours = cv2.findContours(np.array(mask), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_TC89_KCOS)
     pointsList = []
-    #maskPoints2=copy.deepcopy(maskPoints)
 
-    for j in np.array(range(np.shape(maskPoints)[0])):
+    for j in np.array(range(len(maskPoints))):
         if len(maskPoints[j])>2:
-            #m=np.squeeze(np.asarray(maskPoints2[j]))
-            #xMax=np.max(m[:,1])
-            #xMin=np.min(m[:,1])
-            #yMax=np.max(m[:,0])
-            #yMin=np.min(m[:,0])
-            #for point in maskPoints2[j]:
-            #    point[0][0]-=yMin
-            #    point[0][1]-=xMin
-
-            #mask=np.zeros((xMax-xMin,yMax-yMin))
-
-            #mask=cv2.fillConvexPoly(img=mask,points=maskPoints2[j],color=1)
-
-            if cv2.contourArea(maskPoints[j]) > 2:#args.min_size[value-1]:
+            min_size = [30,30,30,30,30,30]
+            if cv2.contourArea(maskPoints[j]) > 2: #  min_size[value-1]: # 2:
                 pointList = []
-                for i in np.array(range(0,np.shape(maskPoints[j])[0],4)):
+                for i in np.array(range(0,len(maskPoints[j]),4)):
                     point = {'X': (maskPoints[j][i][0][0] * downsample) + offset['X'], 'Y': (maskPoints[j][i][0][1] * downsample) + offset['Y']}
                     pointList.append(point)
                 pointsList.append(pointList)
-    return np.array(pointsList)
+    return pointsList
 
 ### functions for building an xml tree of annotations ###
 def xml_create(): # create new xml tree
@@ -202,9 +183,8 @@ print(f"total params: \t{sum([np.prod(p.size()) for p in model.parameters()])}")
 # ----- get file list
 
 
-files = []
 
-files = args.input_files
+files = [args.input_files]
 
 
 
@@ -212,20 +192,7 @@ files = args.input_files
 for fname in files:
 
     fname = fname.strip()
-    #newfname_class = "%s%s_ptc.xml" % (OUTPUT_DIR, os.path.basename(fname)[0:-4])
-
-    # print(f"working on file: \t {fname}")
-    # print(f"saving to : \t {newfname_class}")
-
-    # if not args.force and os.path.exists(newfname_class):
-    #     print("Skipping as output file exists")
-    #     continue
-
-    # cv2.imwrite(newfname_class, np.zeros(shape=(1, 1)))
     print(f"working on file: \t {fname}")
-    print(sys.path)
-    sys.path.remove('..')
-    print(sys.path)
     slide=TiffSlide(fname)
     dim_x,dim_y=slide.dimensions
     offsetx=0
@@ -327,7 +294,7 @@ for fname in files:
                 # except:
 
 
-    xml_suey(wsiMask,args.basedir, fname,classNum=2, downsample=1,glob_offset=[0,0])
+    xml_suey(wsiMask,args.basedir, fname,args,classNum=2, downsample=1,glob_offset=[0,0])
     print('made it!')
     slide.close()
     del wsiMask
