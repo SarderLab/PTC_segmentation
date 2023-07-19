@@ -7,7 +7,7 @@ import girder_client
 import numpy as np
 import cv2
 import torch
-import sklearn.feature_extraction.image
+# import sklearn.feature_extraction.image
 from tiffslide import TiffSlide
 import json
 
@@ -40,7 +40,7 @@ def xml_suey(wsiMask, basedir, fname, args, classNum, downsample, glob_offset):
     # make xml
     Annotations = xml_create()
     # add annotation
-    for i in range(classNum)[1:]: # exclude background class
+    for i in range(classNum)[1:]:  # exclude background class
         Annotations = xml_add_annotation(Annotations=Annotations, annotationID=i)
 
     for value in np.unique(wsiMask)[1:]:
@@ -76,15 +76,15 @@ def xml_suey(wsiMask, basedir, fname, args, classNum, downsample, glob_offset):
     print('annotation uploaded...\n')
 
 
-def get_contour_points(mask,  downsample, value, offset={'X': 0,'Y': 0}):
+def get_contour_points(mask,  downsample, value, offset={'X': 0, 'Y': 0}):
     # returns a dict pointList with point 'X' and 'Y' values
     # input greyscale binary image
     maskPoints, contours = cv2.findContours(np.array(mask), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_TC89_KCOS)
     pointsList = []
 
     for j in np.array(range(len(maskPoints))):
-        if len(maskPoints[j])>2:
-            min_size = [30, 30, 30, 30, 30, 30]
+        if len(maskPoints[j]) > 2:
+            #min_size = [30, 30, 30, 30, 30, 30]
             if cv2.contourArea(maskPoints[j]) > 2:  # min_size[value-1]: # 2:
                 pointList = []
                 for i in np.array(range(0, len(maskPoints[j]), 4)):
@@ -105,12 +105,16 @@ def xml_create():  # create new xml tree
 def xml_add_annotation(Annotations, annotationID=None):  # add new annotation
     # add new Annotation to Annotations
     # defualts to new annotationID
-    if annotationID == None:  # not specified
+    if annotationID is None:  # not specified
         annotationID = len(Annotations.findall('Annotation')) + 1
     if annotationID in [1, 2]:
-        Annotation = ET.SubElement(Annotations, 'Annotation', attrib={'Type': '4', 'Visible': '0', 'ReadOnly': '0', 'Incremental': '0', 'LineColorReadOnly': '0', 'LineColor': str(xml_color[annotationID-1]), 'Id': str(annotationID), 'NameReadOnly': '0'})
+        Annotation = ET.SubElement(Annotations, 'Annotation', attrib={'Type': '4', 'Visible': '0', 'ReadOnly': '0', 'Incremental': '0', 
+                                                                      'LineColorReadOnly': '0', 'LineColor': str(xml_color[annotationID-1]), 
+                                                                      'Id': str(annotationID), 'NameReadOnly': '0'})
     else:
-        Annotation = ET.SubElement(Annotations, 'Annotation', attrib={'Type': '4', 'Visible': '1', 'ReadOnly': '0', 'Incremental': '0', 'LineColorReadOnly': '0', 'LineColor': str(xml_color[annotationID-1]), 'Id': str(annotationID), 'NameReadOnly': '0'})
+        Annotation = ET.SubElement(Annotations, 'Annotation', attrib={'Type': '4', 'Visible': '1', 'ReadOnly': '0', 'Incremental': '0',
+                                                                      'LineColorReadOnly': '0', 'LineColor': str(xml_color[annotationID-1]), 
+                                                                      'Id': str(annotationID), 'NameReadOnly': '0'})
     Regions = ET.SubElement(Annotation, 'Regions')
     return Annotations
 
@@ -120,9 +124,10 @@ def xml_add_region(Annotations, pointList, annotationID=-1, regionID=None):  # a
     # defualts to last annotationID and new regionID
     Annotation = Annotations.find("Annotation[@Id='" + str(annotationID) + "']")
     Regions = Annotation.find('Regions')
-    if regionID == None:  # not specified
+    if regionID is None:  # not specified
         regionID = len(Regions.findall('Region')) + 1
-    Region = ET.SubElement(Regions, 'Region', attrib={'NegativeROA': '0', 'ImageFocus': '-1', 'DisplayId': '1', 'InputRegionId': '0', 'Analyze': '0', 'Type': '0', 'Id': str(regionID)})
+    Region = ET.SubElement(Regions, 'Region', attrib={'NegativeROA': '0', 'ImageFocus': '-1', 'DisplayId': '1', 'InputRegionId': '0', 'Analyze': '0', 
+                                                      'Type': '0', 'Id': str(regionID)})
     Vertices = ET.SubElement(Region, 'Vertices')
     for point in pointList:  # add new Vertex
         ET.SubElement(Vertices, 'Vertex', attrib={'X': str(point['X']), 'Y': str(point['Y']), 'Z': '0'})
@@ -179,7 +184,7 @@ xml_color = [65280, 16776960, 65535, 255, 16711680, 33023]
 # ----- load network
 device = torch.device(args.gpuid if torch.cuda.is_available() else 'cpu')
 
-checkpoint = torch.load(args.model, map_location=lambda storage, loc: storage) #load checkpoint to CPU and then put to device https://discuss.pytorch.org/t/saving-and-loading-torch-models-on-2-machines-with-different-number-of-gpu-devices/6666
+checkpoint = torch.load(args.model, map_location=lambda storage, loc: storage)  # load checkpoint to CPU and then put to device https://discuss.pytorch.org/t/saving-and-loading-torch-models-on-2-machines-with-different-number-of-gpu-devices/6666
 model = UNet(n_classes=checkpoint["n_classes"], in_channels=checkpoint["in_channels"],
              padding=checkpoint["padding"], depth=checkpoint["depth"], wf=checkpoint["wf"],
              up_mode=checkpoint["up_mode"], batch_norm=checkpoint["batch_norm"]).to(device)

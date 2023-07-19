@@ -1,5 +1,5 @@
-import json, os
-import xml.etree.ElementTree as ET
+import os
+#import xml.etree.ElementTree as ET
 
 
 def convert_xml_json(root, names, colorList=None, alpha=0.4):
