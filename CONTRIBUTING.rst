@@ -3,9 +3,9 @@
 Plugin Developers 
 ================
 
-Praveen Kumar Dande - System Analyst at IC3 lab, University of Florida (p.dande@ufl.edu)
-Anindya Sarkar Paul - Assitant Scientist at IC3 lab, University of Florida (anindya.paul@medicine.ufl.edu)
-Sayat Mimar - Senior Software Engineer at IC3 lab, University of Florida (sayat.mimar@medicine.ufl.edu)
+* Praveen Kumar Dande - System Analyst at IC3 lab, University of Florida (p.dande@ufl.edu)
+* Anindya Sarkar Paul - Assitant Scientist at IC3 lab, University of Florida (anindya.paul@medicine.ufl.edu)
+* Sayat Mimar - Senior Software Engineer at IC3 lab, University of Florida (sayat.mimar@medicine.ufl.edu)
 
 ============
 Contributing
