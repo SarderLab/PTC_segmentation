@@ -4,7 +4,6 @@ import argparse
 import os
 import sys
 import girder_client
-import glob
 import numpy as np
 import cv2
 import torch
@@ -24,22 +23,25 @@ from ptc_code.xml_to_json import convert_xml_json
 
 NAMES = ['ptc']
 #-----helper function to split data into batches
+
+
 def divide_batch(l, n):
     for i in range(0, l.shape[0], n):
-        yield l[i:i + n,::]
+        yield l[i:i + n, ::]
 
-def coordinate_pairs(v1,v2):
+
+def coordinate_pairs(v1, v2):
     for i in v1:
         for j in v2:
-            yield i,j
+            yield i, j
 
-def xml_suey(wsiMask, basedir, fname,args, classNum, downsample,glob_offset):
+
+def xml_suey(wsiMask, basedir, fname, args, classNum, downsample, glob_offset):
     # make xml
     Annotations = xml_create()
     # add annotation
     for i in range(classNum)[1:]: # exclude background class
         Annotations = xml_add_annotation(Annotations=Annotations, annotationID=i)
-
 
     for value in np.unique(wsiMask)[1:]:
         # print output
@@ -49,7 +51,7 @@ def xml_suey(wsiMask, basedir, fname,args, classNum, downsample,glob_offset):
         binary_mask[wsiMask == value] = 1
 
         # add mask to xml
-        pointsList = get_contour_points(binary_mask, downsample=downsample,value=value,offset={'X':glob_offset[0],'Y':glob_offset[1]})
+        pointsList = get_contour_points(binary_mask, downsample=downsample, value=value, offset={'X': glob_offset[0], 'Y': glob_offset[1]})
         for i in range(len(pointsList)):
             pointList = pointsList[i]
             Annotations = xml_add_region(Annotations=Annotations, pointList=pointList, annotationID=value)
@@ -63,18 +65,18 @@ def xml_suey(wsiMask, basedir, fname,args, classNum, downsample,glob_offset):
     files = list(gc.listItem(girder_folder_id))
     item_dict = dict()
     for file in files:
-        d = {file['name']:file['_id']}
+        d = {file['name']: file['_id']}
         item_dict.update(d)
     print(item_dict)
     print(item_dict[file_name])
     annots = convert_xml_json(Annotations, NAMES)
     for annot in annots:
-        _ = gc.post(path='annotation',parameters={'itemId':item_dict[file_name]}, data = json.dumps(annot))
+        _ = gc.post(path='annotation', parameters={'itemId': item_dict[file_name]}, data=json.dumps(annot))
         print('uploating layers')
     print('annotation uploaded...\n')
 
 
-def get_contour_points(mask,  downsample,value, offset={'X': 0,'Y': 0}):
+def get_contour_points(mask,  downsample, value, offset={'X': 0,'Y': 0}):
     # returns a dict pointList with point 'X' and 'Y' values
     # input greyscale binary image
     maskPoints, contours = cv2.findContours(np.array(mask), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_TC89_KCOS)
@@ -82,47 +84,52 @@ def get_contour_points(mask,  downsample,value, offset={'X': 0,'Y': 0}):
 
     for j in np.array(range(len(maskPoints))):
         if len(maskPoints[j])>2:
-            min_size = [30,30,30,30,30,30]
-            if cv2.contourArea(maskPoints[j]) > 2: #  min_size[value-1]: # 2:
+            min_size = [30, 30, 30, 30, 30, 30]
+            if cv2.contourArea(maskPoints[j]) > 2:  # min_size[value-1]: # 2:
                 pointList = []
-                for i in np.array(range(0,len(maskPoints[j]),4)):
+                for i in np.array(range(0, len(maskPoints[j]), 4)):
                     point = {'X': (maskPoints[j][i][0][0] * downsample) + offset['X'], 'Y': (maskPoints[j][i][0][1] * downsample) + offset['Y']}
                     pointList.append(point)
                 pointsList.append(pointList)
     return pointsList
 
-### functions for building an xml tree of annotations ###
-def xml_create(): # create new xml tree
+# functions for building an xml tree of annotations #
+
+
+def xml_create():  # create new xml tree
     # create new xml Tree - Annotations
     Annotations = ET.Element('Annotations')
     return Annotations
 
-def xml_add_annotation(Annotations, annotationID=None): # add new annotation
+
+def xml_add_annotation(Annotations, annotationID=None):  # add new annotation
     # add new Annotation to Annotations
     # defualts to new annotationID
-    if annotationID == None: # not specified
+    if annotationID == None:  # not specified
         annotationID = len(Annotations.findall('Annotation')) + 1
-    if annotationID in [1,2]:
+    if annotationID in [1, 2]:
         Annotation = ET.SubElement(Annotations, 'Annotation', attrib={'Type': '4', 'Visible': '0', 'ReadOnly': '0', 'Incremental': '0', 'LineColorReadOnly': '0', 'LineColor': str(xml_color[annotationID-1]), 'Id': str(annotationID), 'NameReadOnly': '0'})
     else:
         Annotation = ET.SubElement(Annotations, 'Annotation', attrib={'Type': '4', 'Visible': '1', 'ReadOnly': '0', 'Incremental': '0', 'LineColorReadOnly': '0', 'LineColor': str(xml_color[annotationID-1]), 'Id': str(annotationID), 'NameReadOnly': '0'})
     Regions = ET.SubElement(Annotation, 'Regions')
     return Annotations
 
-def xml_add_region(Annotations, pointList, annotationID=-1, regionID=None): # add new region to annotation
+
+def xml_add_region(Annotations, pointList, annotationID=-1, regionID=None):  # add new region to annotation
     # add new Region to Annotation
     # defualts to last annotationID and new regionID
     Annotation = Annotations.find("Annotation[@Id='" + str(annotationID) + "']")
     Regions = Annotation.find('Regions')
-    if regionID == None: # not specified
+    if regionID == None:  # not specified
         regionID = len(Regions.findall('Region')) + 1
     Region = ET.SubElement(Regions, 'Region', attrib={'NegativeROA': '0', 'ImageFocus': '-1', 'DisplayId': '1', 'InputRegionId': '0', 'Analyze': '0', 'Type': '0', 'Id': str(regionID)})
     Vertices = ET.SubElement(Region, 'Vertices')
-    for point in pointList: # add new Vertex
+    for point in pointList:  # add new Vertex
         ET.SubElement(Vertices, 'Vertex', attrib={'X': str(point['X']), 'Y': str(point['Y']), 'Z': '0'})
     # add connecting point
     ET.SubElement(Vertices, 'Vertex', attrib={'X': str(pointList[0]['X']), 'Y': str(pointList[0]['Y']), 'Z': '0'})
     return Annotations
+
 
 def xml_save(Annotations, filename):
     xml_data = ET.tostring(Annotations, pretty_print=True)
@@ -130,6 +137,7 @@ def xml_save(Annotations, filename):
     f = open(filename, 'wb')
     f.write(xml_data)
     f.close()
+
 
 def read_xml(filename):
     # import xml file
@@ -151,9 +159,9 @@ parser.add_argument('-m', '--model', help="model", default="best_model.pth", typ
 parser.add_argument('-g', '--gpuid', help="id of gpu to use", default=0, type=int)
 # parser.add_argument('-f', '--force', help="force regeneration of output even if it exists", default=False,
 #                     action="store_true")
-parser.add_argument('-u','--girderApiUrl',help="girder api url",default="",type=str)
-parser.add_argument('-t','--girderToken',help="girder Token",default ="",type=str)
-parser.add_argument('-i','--input_files')
+parser.add_argument('-u', '--girderApiUrl', help="girder api url", default="", type=str)
+parser.add_argument('-t', '--girderToken', help="girder Token", default="", type=str)
+parser.add_argument('-i', '--input_files')
 
 args = parser.parse_args()
 
@@ -165,7 +173,7 @@ resize = args.resize
 batch_size = args.batchsize
 patch_size = args.patchsize
 stride_size = patch_size//2
-xml_color = [65280, 16776960,65535, 255, 16711680, 33023]
+xml_color = [65280, 16776960, 65535, 255, 16711680, 33023]
 
 
 # ----- load network
@@ -182,45 +190,40 @@ print(f"total params: \t{sum([np.prod(p.size()) for p in model.parameters()])}")
 
 # ----- get file list
 
-
-
 files = [args.input_files]
-
-
 
 # ------ work on files
 for fname in files:
 
     fname = fname.strip()
     print(f"working on file: \t {fname}")
-    slide=TiffSlide(fname)
-    dim_x,dim_y=slide.dimensions
-    offsetx=0
-    offsety=0
-    step=stride_size
+    slide = TiffSlide(fname)
+    dim_x, dim_y = slide.dimensions
+    offsetx = 0
+    offsety = 0
+    step = stride_size
     wsiMask = np.zeros([dim_y, dim_x]).astype(np.uint8)
 
-    index_y=np.array(range(offsety,dim_y+offsety,step))
-    index_x=np.array(range(offsetx,dim_x+offsetx,step))
+    index_y = np.array(range(offsety, dim_y+offsety, step))
+    index_x = np.array(range(offsetx, dim_x+offsetx, step))
 
-    resRatio=8
+    resRatio = 8
 
-    fullSize=slide.level_dimensions[0]
-    ds_1=fullSize[0]/resRatio
-    ds_2=fullSize[1]/resRatio
-    thumbIm=np.array(slide.get_thumbnail((ds_1,ds_2)))
+    fullSize = slide.level_dimensions[0]
+    ds_1 = fullSize[0]/resRatio
+    ds_2 = fullSize[1]/resRatio
+    thumbIm = np.array(slide.get_thumbnail((ds_1, ds_2)))
 
-    hsv=rgb2hsv(thumbIm)
-    g=gaussian(hsv[:,:,1],5)
-    binary=(g>0.05).astype('bool')
-    binary=binary_fill_holes(binary)
-    totalpatches=len(index_x)*len(index_y)
+    hsv = rgb2hsv(thumbIm)
+    g = gaussian(hsv[:, :, 1], 5)
+    binary = (g > 0.05).astype('bool')
+    binary = binary_fill_holes(binary)
+    totalpatches = len(index_x)*len(index_y)
 
-
-    with tqdm(total=totalpatches,unit='image',colour='green',desc='Total WSI progress') as pbar:
-        for i,j in coordinate_pairs(index_y,index_x):
-            yEnd = min(dim_y+offsety,i+patch_size)
-            xEnd = min(dim_x+offsetx,j+patch_size)
+    with tqdm(total=totalpatches, unit='image', colour='green', desc='Total WSI progress') as pbar:
+        for i, j in coordinate_pairs(index_y, index_x):
+            yEnd = min(dim_y+offsety, i+patch_size)
+            xEnd = min(dim_x+offsetx, j+patch_size)
             # yStart_small = int(np.round((i-offsety)/resRatio))
             # yStop_small = int(np.round(((i-offsety)+args.boxSize)/resRatio))
             # xStart_small = int(np.round((j-offsetx)/resRatio))
@@ -229,36 +232,33 @@ for fname in files:
             yStop_small = int(np.round(((yEnd-offsety))/resRatio))
             xStart_small = int(np.round((j-offsetx)/resRatio))
             xStop_small = int(np.round(((xEnd-offsetx))/resRatio))
-            box_total=(xStop_small-xStart_small)*(yStop_small-yStart_small)
+            box_total = (xStop_small-xStart_small)*(yStop_small-yStart_small)
             pbar.update(1)
-            if np.sum(binary[yStart_small:yStop_small,xStart_small:xStop_small])>(0.01*box_total):
+            if np.sum(binary[yStart_small:yStop_small, xStart_small:xStop_small]) > (0.01*box_total):
 
-                xLen=xEnd-j
-                yLen=yEnd-i
+                xLen = xEnd-j
+                yLen = yEnd-i
 
-                dxS=j
-                dyS=i
-                dxE=j+xLen
-                dyE=i+yLen
+                dxS = j
+                dyS = i
+                dxE = j+xLen
+                dyE = i+yLen
 
-
-
-                im=np.array(slide.read_region((dxS,dyS),0,(xLen,yLen)))[:,:,:3]
-
+                im = np.array(slide.read_region((dxS, dyS), 0, (xLen, yLen)))[:, :, :3]
 
                 if xLen < patch_size:
                     xpad = patch_size-xLen
                 else:
-                    xpad=0
+                    xpad = 0
 
                 if yLen < patch_size:
                     ypad = patch_size-yLen
                 else:
-                    ypad=0
+                    ypad = 0
 
-                im = np.pad(im,[(0,ypad),(0,xpad),(0,0)],mode="reflect")
+                im = np.pad(im, [(0, ypad), (0, xpad), (0, 0)], mode="reflect")
                 im = np.pad(im, [(stride_size//2, stride_size//2), (stride_size//2, stride_size//2), (0, 0)], mode="reflect")
-                im=np.expand_dims(im,0)
+                im = np.expand_dims(im, 0)
 
                 # print(im.shape)
                 # print(xpad)
@@ -280,21 +280,17 @@ for fname in files:
                 # if dyS != offsety:
                 #     output[:,:stride_size//2,:]=0
 
-
-
-                output=output[:,stride_size//2:-stride_size//2,stride_size//2:-stride_size//2,:]
-                output=output[:,0:yLen,0:xLen,:]
-                output=np.squeeze(np.argmax(output,axis=-1))
+                output = output[:, stride_size//2:-stride_size//2, stride_size//2:-stride_size//2, :]
+                output = output[:, 0:yLen, 0:xLen, :]
+                output = np.squeeze(np.argmax(output, axis=-1))
                 # print(output.shape)
 
                 # try:
 
-                wsiMask[dyS:dyE,dxS:dxE]=np.maximum(output,
-                    wsiMask[dyS:dyE,dxS:dxE])
+                wsiMask[dyS:dyE, dxS:dxE] = np.maximum(output, wsiMask[dyS:dyE, dxS:dxE])
                 # except:
 
-
-    xml_suey(wsiMask,args.basedir, fname,args,classNum=2, downsample=1,glob_offset=[0,0])
+    xml_suey(wsiMask, args.basedir, fname, args, classNum=2, downsample=1, glob_offset=[0, 0])
     print('made it!')
     slide.close()
     del wsiMask

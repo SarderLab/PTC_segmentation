@@ -1,6 +1,7 @@
 import json, os
 import xml.etree.ElementTree as ET
 
+
 def convert_xml_json(root, names, colorList=None, alpha=0.4):
     
     if colorList == None:
@@ -37,7 +38,7 @@ def convert_xml_json(root, names, colorList=None, alpha=0.4):
             ver = i.find('Vertices')
             Verts = ver.findall('Vertex')
             if len(Verts) <= 1:
-                continue # skip if only 1 vertex points
+                continue  # skip if only 1 vertex points
             for j in Verts:
                 eachPoint = []
                 eachPoint.append(float(j.get('X')))
