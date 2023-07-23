@@ -207,7 +207,9 @@ for fname in files:
     offsetx = 0
     offsety = 0
     step = stride_size
-    wsiMask = np.zeros([dim_y, dim_x]).astype(np.uint8)
+    #wsiMask = np.zeros([dim_y, dim_x]).astype(np.uint8)
+    #Fixing the numpy.core memory eror
+    wsiMask = np.zeros([dim_y, dim_x], dtype='uint8')
 
     index_y = np.array(range(offsety, dim_y+offsety, step))
     index_x = np.array(range(offsetx, dim_x+offsetx, step))
