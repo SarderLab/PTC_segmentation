@@ -47,7 +47,8 @@ def xml_suey(wsiMask, basedir, fname, args, classNum, downsample, glob_offset):
         # print output
         print('\t working on: annotationID ' + str(value))
         # get only 1 class binary mask
-        binary_mask = np.zeros(np.shape(wsiMask)).astype('uint8')
+        #binary_mask = np.zeros(np.shape(wsiMask)).astype('uint8')
+        binary_mask = np.zeros(np.shape(wsiMask), dtype='uint8')
         binary_mask[wsiMask == value] = 1
 
         # add mask to xml
