@@ -10,7 +10,7 @@
 
 ---
 
-This software was developed by [Kitware Inc.](https://www.kitware.com/) with analysis functionality from the [Sarder Lab](http://www.acsu.buffalo.edu/~pinakisa/).
+This software was developed by [Computational Microscopy Imaging Laboratory, UF](https://cmilab.nephrology.medicine.ufl.edu/) with analysis functionality from the CMI Laboratory.
 
 We would like to thank [David Manthey](https://www.kitware.com/david-manthey/) (Kitware Inc.) for his continued support and guidance. 
 
