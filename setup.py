@@ -41,12 +41,12 @@ def prerelease_local_scheme(version):
 setup(
     name='ptc',
     use_scm_version={'local_scheme': prerelease_local_scheme},
-    description='A Python toolkit for Histopathology Image Analysis',
+    description='Plugin to segment PTC compartments from Kidney WSI',
     long_description=readme,
     long_description_content_type='text/x-rst',
-    author='Kitware, Inc.',
-    author_email='developers@digitalslidearchive.net',
-    url='https://github.com/DigitalSlideArchive/HistomicsTK',
+    author='Computational Microscopy Imaging Laboratory, UF',
+    author_email='Sayat.Mimar@medicine.ufl.edu',
+    url='https://github.com/SarderLab/PTC_segmentation',
     packages=find_packages(exclude=['tests', '*_test']),
     package_dir={
         'ptc': 'ptc',
