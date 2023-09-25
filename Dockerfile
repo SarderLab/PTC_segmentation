@@ -5,9 +5,7 @@
 # All plugins of HistomicsTK should derive from this docker image
 
 
-# start from nvidia/cuda 10.0
-# FROM nvidia/cuda:10.0-cudnn7-devel-ubuntu18.04
-#FROM nvidia/cuda:10.2-base-ubuntu18.04
+
 FROM nvidia/cuda:11.1.1-base-ubuntu18.04
 LABEL com.nvidia.volumes.needed="nvidia_driver"
 
