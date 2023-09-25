@@ -33,7 +33,7 @@ How to use the Plugin
 
 **6- Select the model for PTC Segmentation**
 
-  Pick the appropriate model for the PTC segmentation. This model will be used to perform the segmentation analysis.
+  Pick the appropriate model from Collections/models/segmentation_models/PTC_segmenation for the PTC segmentation. This model will be used to perform the segmentation analysis.
 
 .. image:: https://github.com/SarderLab/PTC_segmentation/blob/praveen-ptc/ptc/Images/directory%20and%20model.png
   :width: 100%
@@ -43,6 +43,9 @@ How to use the Plugin
 
   If you wish to view the annotations generated after the segmentation process or access the results of previous segmentations, return to the Digital Slide Archive. Under the specific image, you can find the "Annotations" section, where you can access the relevant information.
 
+.. image:: https://github.com/SarderLab/PTC_segmentation/blob/praveen-ptc/ptc/Images/PTC-Annotations.png
+  :width: 100%
+  :alt: Selecting the PTC Segmentation Plugin
 
 Building and Importing the Plugin as a Docker Image
 ---------------------------------------------------
